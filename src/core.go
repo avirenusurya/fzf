@@ -369,9 +369,16 @@ func Run(opts *Options) (int, error) {
 	}
 	deferred := opts.Select1 || opts.Exit0 || opts.Sync
 	go terminal.Loop()
-	if !deferred && !heightUnknown {
-		// Start right away
-		terminal.startChan <- fitpad{-1, -1}
+	var heightTimer *time.Timer
+	if !deferred {
+		if heightUnknown {
+			heightTimer = time.AfterFunc(adaptiveHeightWait, func() {
+				eventBox.Set(EvtHeightTimeout, nil)
+			})
+			defer heightTimer.Stop()
+		} else {
+			terminal.startChan <- fitpad{-1, -1}
+		}
 	}
 
 	// Event coordination
@@ -387,6 +394,9 @@ func Run(opts *Options) (int, error) {
 		if heightUnknown {
 			items := max(0, total-int(headerLines))
 			if items >= maxFit || final {
+				if heightTimer != nil {
+					heightTimer.Stop()
+				}
 				deferred = false
 				heightUnknown = false
 				terminal.startChan <- fitpad{min(items, maxFit), padHeight}
@@ -430,6 +440,10 @@ func Run(opts *Options) (int, error) {
 		eventBox.Wait(func(events *util.Events) {
 			if _, fin := (*events)[EvtReadFin]; fin {
 				delete(*events, EvtReadNew)
+			} else if _, timeout := (*events)[EvtHeightTimeout]; timeout && heightUnknown {
+				// The stream is still open. Leave room for more items.
+				heightUnknown = false
+				terminal.startChan <- fitpad{-1, -1}
 			}
 			for evt, value := range *events {
 				switch evt {

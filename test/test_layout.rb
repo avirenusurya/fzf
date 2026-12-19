@@ -281,6 +281,22 @@ class TestLayout < TestInteractive
     tmux.until { assert_block(expected, it) }
   end
 
+  def test_height_range_with_open_input
+    File.mkfifo(tempname)
+    tmux.send_keys "#{fzf('--height=~5')} < #{tempname}", :Enter
+    File.open(tempname, 'w') do |input|
+      input.sync = true
+      input.puts 'one'
+      tmux.until { |lines| assert_includes lines, '> one' }
+      input.puts 'two', 'three'
+      tmux.until { |lines| assert_includes lines, '  three' }
+      tmux.send_keys 'w'
+      tmux.until { |lines| assert_includes lines, '> two' }
+      tmux.send_keys :Enter
+      assert_equal 'two', fzf_output
+    end
+  end
+
   def test_height_range_empty_input_preserves_previous_line
     tmux.send_keys %(printf 'KEEP THIS LINE\\n'; : | FZF_DEFAULT_OPTS_FILE= #{FZF} --style=minimal --height='~50%' --info=inline-right), :Enter
     tmux.until do |lines|

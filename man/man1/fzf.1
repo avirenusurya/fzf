@@ -412,8 +412,9 @@ Adaptive height has the following limitations:
 .br
 * It will not find the right size when there are multi-line items
 .br
-* fzf cannot start until the input ends or exceeds the height, so a stream
-that stays below it will delay the first render
+* If the input is still open after 500 ms, fzf uses the maximum height to
+leave room for more items. This timeout does not apply with \fB\-\-sync\fR,
+\fB\-\-select\-1\fR, or \fB\-\-exit\-0\fR.
 
 \fBtoggle\-zoom\fR action (\fIalt\-z\fR) switches between the given height and
 the full screen. The full screen view uses the alternate screen, so the content

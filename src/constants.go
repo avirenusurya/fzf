@@ -11,6 +11,7 @@ const (
 	// Core
 	coordinatorDelayMax  time.Duration = 100 * time.Millisecond
 	coordinatorDelayStep time.Duration = 10 * time.Millisecond
+	adaptiveHeightWait   time.Duration = 500 * time.Millisecond
 
 	// Reader
 	readerBufferSize       = 64 * 1024
@@ -66,6 +67,7 @@ const (
 	EvtSearchFin
 	EvtReady
 	EvtQuit
+	EvtHeightTimeout
 )
 
 const (
